@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Skyrun Admin · Rental Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --navy:      #0a1f5c;
+  --blue:      #0056b3;
+  --blue-mid:  #1a6fd4;
+  --blue-lt:   #4a9eff;
+  --sky:       #dbeafe;
+  --sky-pale:  #eff6ff;
+  --white:     #ffffff;
+  --gray-50:   #f8fafc;
+  --gray-100:  #f1f5f9;
+  --gray-200:  #e2e8f0;
+  --gray-300:  #cbd5e1;
+  --gray-400:  #94a3b8;
+  --gray-500:  #64748b;
+  --gray-600:  #475569;
+  --gray-800:  #1e293b;
+  --green:     #10b981;
+  --green-pale:#d1fae5;
+  --red:       #ef4444;
+  --red-pale:  #fee2e2;
+  --yellow:    #f59e0b;
+  --yellow-pale:#fef3c7;
+  --sidebar-w: 250px;
+  --r:         12px;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Outfit',sans-serif; background:var(--gray-50); color:var(--gray-800); min-height:100vh; }
+
+/* ─── LOGIN SCREEN ─── */
+#loginScreen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 60%,var(--blue-mid) 100%);
+  position:relative; overflow:hidden;
+}
+#loginScreen::before {
+  content:''; position:absolute; top:-120px; right:-120px;
+  width:400px; height:400px; background:rgba(255,255,255,.04); border-radius:50%;
+}
+#loginScreen::after {
+  content:''; position:absolute; bottom:-100px; left:-60px;
+  width:300px; height:300px; background:rgba(255,255,255,.03); border-radius:50%;
+}
+.login-card {
+  background:white; border-radius:20px; padding:52px 44px 44px;
+  width:100%; max-width:420px; position:relative; z-index:1;
+  box-shadow:0 24px 64px rgba(10,31,92,.4);
+  animation:popIn .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn { from{opacity:0;transform:scale(.88) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.login-logo {
+  display:flex; flex-direction:column; align-items:center; margin-bottom:32px; text-align:center;
+}
+.login-logo .brand { font-family:'Cormorant Garamond',serif; font-size:32px; font-weight:700; color:var(--navy); }
+.login-logo .sub { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--gray-400); margin-top:2px; }
+.login-shield { font-size:48px; margin-bottom:8px; }
+.login-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--gray-600); display:block; margin-bottom:6px; }
+.login-input {
+  width:100%; padding:13px 16px; border:1.5px solid var(--gray-300); border-radius:10px;
+  font-family:'Outfit',sans-serif; font-size:14px; color:var(--gray-800); outline:none;
+  transition:border-color .2s, box-shadow .2s; background:var(--gray-50); letter-spacing:2px;
+}
+.login-input:focus { border-color:var(--blue-lt); box-shadow:0 0 0 3px rgba(74,158,255,.13); }
+.login-error { color:var(--red); font-size:12px; margin-top:8px; display:none; }
+.login-error.show { display:block; }
+.login-btn {
+  width:100%; margin-top:22px; padding:14px; border:none; border-radius:10px;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);
+  color:white; font-family:'Outfit',sans-serif; font-size:15px; font-weight:600;
+  cursor:pointer; transition:all .3s; box-shadow:0 4px 16px rgba(0,86,179,.35);
+  letter-spacing:.3px;
+}
+.login-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,86,179,.45); }
+.login-note { font-size:11px; color:var(--gray-400); text-align:center; margin-top:14px; }
+
+/* ─── DASHBOARD SHELL ─── */
+#dashScreen { display:none; min-height:100vh; }
+#dashScreen.show { display:flex; }
+
+/* SIDEBAR */
+.sidebar {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:linear-gradient(180deg,var(--navy) 0%,#0d2d6e 100%);
+  color:white; display:flex; flex-direction:column;
+  position:fixed; top:0; left:0; bottom:0; z-index:100;
+}
+.sidebar-logo { padding:28px 22px 20px; border-bottom:1px solid rgba(255,255,255,.08); }
+.sidebar-logo .brand { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; }
+.sidebar-logo .sub   { font-size:10px; opacity:.45; letter-spacing:.8px; text-transform:uppercase; margin-top:2px; }
+.sidebar-nav  { padding:16px 10px; flex:1; overflow-y:auto; }
+.nav-group-label { font-size:9px; letter-spacing:1.2px; text-transform:uppercase; opacity:.35; padding:10px 12px 5px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:8px; font-size:13px; font-weight:500;
+  cursor:pointer; opacity:.7; margin-bottom:2px; color:white;
+  transition:background .15s, opacity .15s;
+}
+.nav-item:hover  { background:rgba(255,255,255,.1); opacity:1; }
+.nav-item.active { background:rgba(255,255,255,.15); opacity:1; }
+.nav-item .ni    { font-size:16px; width:20px; text-align:center; }
+.sidebar-foot {
+  padding:16px 20px; border-top:1px solid rgba(255,255,255,.08);
+  font-size:11px; opacity:.35; text-align:center;
+}
+.logout-btn {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:8px; font-size:13px; font-weight:500;
+  cursor:pointer; opacity:.6; color:white; transition:all .15s; margin-top:4px;
+}
+.logout-btn:hover { background:rgba(239,68,68,.2); opacity:1; color:#fca5a5; }
+
+/* MAIN */
+.main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+
+/* TOPBAR */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 28px; background:white; border-bottom:1px solid var(--gray-200);
+  position:sticky; top:0; z-index:50;
+}
+.topbar-title { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; color:var(--navy); }
+.topbar-right  { display:flex; align-items:center; gap:12px; }
+.search-wrap {
+  display:flex; align-items:center; gap:8px;
+  background:var(--gray-50); border:1.5px solid var(--gray-200);
+  border-radius:8px; padding:8px 14px;
+}
+.search-wrap input {
+  border:none; background:none; outline:none;
+  font-family:'Outfit',sans-serif; font-size:13px; color:var(--gray-800); width:190px;
+}
+.conn-badge {
+  font-size:11px; font-weight:600; padding:5px 12px; border-radius:6px;
+  background:var(--sky-pale); color:var(--blue-mid); border:1px solid var(--sky);
+}
+.conn-badge.ok  { background:var(--green-pale); color:#065f46; border-color:#6ee7b7; }
+.conn-badge.err { background:var(--red-pale);   color:#991b1b; border-color:#fca5a5; }
+
+/* CONTENT */
+.content { padding:26px 28px 80px; flex:1; }
+
+/* STATS */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.stat-card {
+  background:white; border-radius:var(--r); border:1px solid var(--gray-200);
+  padding:18px 20px; display:flex; align-items:center; gap:14px;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.stat-card:nth-child(1){animation-delay:.04s}
+.stat-card:nth-child(2){animation-delay:.08s}
+.stat-card:nth-child(3){animation-delay:.12s}
+.stat-card:nth-child(4){animation-delay:.16s}
+.stat-ico {
+  width:44px; height:44px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;
+}
+.stat-ico.blue   { background:var(--sky-pale); }
+.stat-ico.yellow { background:var(--yellow-pale); }
+.stat-ico.green  { background:var(--green-pale); }
+.stat-ico.red    { background:var(--red-pale); }
+.stat-num { font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:700; line-height:1; }
+.stat-lbl { font-size:11px; color:var(--gray-400); margin-top:2px; }
+
+/* TABLE CONTROLS */
+.tbl-controls {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:14px; gap:10px; flex-wrap:wrap;
+}
+.filter-tabs { display:flex; gap:6px; }
+.ftab {
+  padding:7px 16px; border-radius:100px; font-size:12px; font-weight:600;
+  cursor:pointer; border:1.5px solid var(--gray-200); background:white;
+  color:var(--gray-600); transition:all .15s; font-family:'Outfit',sans-serif;
+}
+.ftab:hover  { border-color:var(--blue-lt); color:var(--blue-mid); }
+.ftab.active { background:var(--blue-mid); border-color:var(--blue-mid); color:white; }
+.tbl-right { display:flex; gap:8px; align-items:center; }
+.btn-sm {
+  display:flex; align-items:center; gap:6px;
+  padding:8px 14px; border-radius:8px; font-size:12px; font-weight:600;
+  cursor:pointer; font-family:'Outfit',sans-serif; border:none; transition:all .15s;
+}
+.btn-refresh { background:var(--sky-pale); color:var(--blue-mid); border:1px solid var(--sky); }
+.btn-refresh:hover { background:var(--sky); }
+.btn-export  { background:var(--green-pale); color:#065f46; border:1px solid #6ee7b7; }
+.btn-export:hover  { background:#a7f3d0; }
+
+/* CONFIG ROW */
+.config-row {
+  background:white; border-radius:var(--r); border:1px solid var(--gray-200);
+  padding:18px 22px; margin-bottom:20px; display:none;
+  animation:fadeUp .3s ease;
+}
+.config-row.show { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.config-row label { font-size:12px; font-weight:600; color:var(--gray-600); white-space:nowrap; }
+.config-row input {
+  flex:1; min-width:220px; padding:9px 14px;
+  border:1.5px solid var(--gray-300); border-radius:8px;
+  font-family:'Outfit',sans-serif; font-size:13px; outline:none;
+}
+.config-row input:focus { border-color:var(--blue-lt); box-shadow:0 0 0 3px rgba(74,158,255,.13); }
+.btn-connect {
+  padding:9px 20px; background:var(--blue-mid); color:white; border:none;
+  border-radius:8px; font-family:'Outfit',sans-serif; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .15s;
+}
+.btn-connect:hover { background:var(--navy); }
+
+/* TABLE */
+.table-wrap {
+  background:white; border-radius:var(--r); border:1px solid var(--gray-200);
+  overflow:hidden; animation:fadeUp .4s .2s ease both;
+}
+table { width:100%; border-collapse:collapse; }
+thead { background:var(--gray-50); border-bottom:1px solid var(--gray-200); }
+th {
+  padding:11px 14px; font-size:10px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.6px; color:var(--gray-400); text-align:left;
+}
+td { padding:13px 14px; font-size:13px; border-bottom:1px solid var(--gray-100); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--gray-50); cursor:pointer; }
+.applicant-cell { display:flex; align-items:center; gap:10px; }
+.avatar {
+  width:32px; height:32px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--blue-lt));
+  display:flex; align-items:center; justify-content:center;
+  color:white; font-size:12px; font-weight:700;
+}
+.aname  { font-weight:600; font-size:13px; }
+.aemail { font-size:11px; color:var(--gray-400); }
+
+/* STATUS */
+.badge {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:100px; font-size:11px; font-weight:600;
+}
+.badge::before { content:''; width:6px; height:6px; border-radius:50%; }
+.badge.pending  { background:var(--yellow-pale); color:#92400e; }
+.badge.pending::before  { background:var(--yellow); }
+.badge.approved { background:var(--green-pale); color:#065f46; }
+.badge.approved::before { background:var(--green); }
+.badge.rejected { background:var(--red-pale); color:#991b1b; }
+.badge.rejected::before { background:var(--red); }
+
+/* ROW ACTIONS */
+.row-actions { display:flex; gap:5px; }
+.btn-ra {
+  padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600;
+  cursor:pointer; border:1px solid; font-family:'Outfit',sans-serif; transition:all .15s;
+}
+.btn-view    { background:var(--sky-pale);  border-color:var(--sky);   color:var(--blue-mid); }
+.btn-approve { background:var(--green-pale);border-color:#6ee7b7;      color:#065f46; }
+.btn-reject  { background:var(--red-pale);  border-color:#fca5a5;      color:#991b1b; }
+.btn-del     { background:var(--gray-100);  border-color:var(--gray-200); color:var(--gray-500); }
+.btn-ra:hover { transform:translateY(-1px); box-shadow:0 2px 8px rgba(0,0,0,.1); }
+
+/* EMPTY */
+.empty-state { text-align:center; padding:60px 20px; color:var(--gray-400); }
+.empty-state .ei { font-size:40px; margin-bottom:12px; }
+.empty-state h3  { font-family:'Cormorant Garamond',serif; font-size:20px; color:var(--gray-600); margin-bottom:6px; }
+
+/* ─── DETAIL MODAL ─── */
+.modal-bg {
+  display:none; position:fixed; inset:0;
+  background:rgba(10,31,92,.78); backdrop-filter:blur(4px);
+  z-index:200; align-items:flex-start; justify-content:center;
+  padding:30px 16px; overflow-y:auto;
+}
+.modal-bg.show { display:flex; }
+.modal {
+  background:white; border-radius:18px; width:100%; max-width:780px;
+  animation:slideIn .35s cubic-bezier(.34,1.56,.64,1);
+  margin:auto;
+}
+@keyframes slideIn { from{opacity:0;transform:translateY(-20px) scale(.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+.modal-header {
+  background:linear-gradient(135deg,var(--navy),var(--blue));
+  color:white; padding:24px 28px; border-radius:18px 18px 0 0;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.modal-header h2 { font-family:'Cormorant Garamond',serif; font-size:22px; }
+.modal-header .mref { font-size:11px; opacity:.6; margin-top:2px; }
+.modal-close {
+  width:32px; height:32px; border-radius:8px;
+  background:rgba(255,255,255,.15); border:none; color:white;
+  font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.modal-body { padding:28px; }
+
+/* SECTION WITHIN MODAL */
+.msec-title {
+  font-family:'Cormorant Garamond',serif; font-size:15px; font-weight:700;
+  color:var(--navy); padding-bottom:10px; margin:20px 0 14px;
+  border-bottom:1px solid var(--gray-100); display:flex; align-items:center; gap:8px;
+}
+.msec-title:first-child { margin-top:0; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.detail-item label {
+  font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.6px; color:var(--gray-400); display:block;
+}
+.detail-item p {
+  font-size:13.5px; color:var(--gray-800); margin-top:3px;
+  font-weight:500; word-break:break-word;
+}
+.detail-item.full { grid-column:1/-1; }
+
+/* YES/NO pills */
+.pill-yes { display:inline-block; padding:2px 10px; border-radius:100px; font-size:11px; font-weight:700; background:var(--red-pale); color:#991b1b; }
+.pill-no  { display:inline-block; padding:2px 10px; border-radius:100px; font-size:11px; font-weight:700; background:var(--green-pale); color:#065f46; }
+
+/* ID IMAGES */
+.id-imgs { display:grid; grid-template-columns:1fr 1fr; gap:14px; grid-column:1/-1; }
+.id-img-box label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--gray-400); display:block; margin-bottom:6px; }
+.id-img-box img { width:100%; max-height:150px; object-fit:cover; border-radius:8px; border:1px solid var(--gray-200); }
+.id-img-box .no-img { font-size:12px; color:var(--gray-400); padding:20px; text-align:center; background:var(--gray-50); border-radius:8px; }
+
+/* MODAL FOOTER */
+.modal-footer {
+  padding:18px 28px; border-top:1px solid var(--gray-200);
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+}
+.modal-status { display:flex; gap:8px; }
+.btn-maction {
+  padding:9px 20px; border-radius:8px; font-size:13px; font-weight:600;
+  cursor:pointer; border:none; font-family:'Outfit',sans-serif; transition:all .15s;
+}
+.btn-maction.approve { background:var(--green); color:white; }
+.btn-maction.reject  { background:var(--red);   color:white; }
+.btn-maction.delete  { background:var(--gray-100); color:var(--gray-600); border:1px solid var(--gray-200); }
+.btn-maction:hover   { opacity:.87; transform:translateY(-1px); }
+
+@media(max-width:900px){ .stats-row { grid-template-columns:1fr 1fr; } }
+@media(max-width:700px){
+  .sidebar { transform:translateX(-100%); }
+  .main { margin-left:0; }
+  .content { padding:16px; }
+  .detail-grid { grid-template-columns:1fr; }
+  .id-imgs { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ LOGIN ══════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-shield">🔐</div>
+      <div class="brand">Skyrun</div>
+      <div class="sub">Admin Portal · Rental Dashboard</div>
+    </div>
+    <label class="login-label" for="pwInput">Admin Password</label>
+    <input type="password" id="pwInput" class="login-input" placeholder="Enter password"
+      onkeydown="if(event.key==='Enter') doLogin()"/>
+    <div class="login-error" id="loginErr">❌ Incorrect password. Please try again.</div>
+    <button class="login-btn" onclick="doLogin()">Sign In to Dashboard</button>
+    <div class="login-note">🔒 Secure access · Skyrun Tech 2025</div>
+  </div>
+</div>
+
+<!-- ══════════════════════ DASHBOARD ══════════════════════ -->
+<div id="dashScreen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">Skyrun</div>
+      <div class="sub">Admin Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">Main</div>
+      <div class="nav-item active"><span class="ni">📊</span> Dashboard</div>
+      <div class="nav-item" onclick="toggleConfig()"><span class="ni">🔌</span> API Config</div>
+      <div class="nav-group-label" style="margin-top:10px;">Actions</div>
+      <div class="nav-item" onclick="loadApps()"><span class="ni">🔄</span> Refresh Data</div>
+      <div class="nav-item" onclick="exportCSV()"><span class="ni">📥</span> Export CSV</div>
+      <div class="logout-btn" onclick="logout()"><span class="ni">🚪</span> Sign Out</div>
+    </nav>
+    <div class="sidebar-foot">© 2025 Skyrun Tech</div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title">Rental Applications</div>
+      <div class="topbar-right">
+        <div class="search-wrap">🔍 <input type="text" id="searchInput" placeholder="Search name, email, phone…" oninput="renderTable()"/></div>
+        <span class="conn-badge" id="connBadge">⚡ Not Connected</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- API CONFIG -->
+      <div class="config-row" id="configRow">
+        <label>Backend URL:</label>
+        <input type="text" id="apiInput" placeholder="https://your-app.onrender.com"/>
+        <button class="btn-connect" onclick="saveApi()">Connect</button>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-ico blue">📋</div>
+          <div><div class="stat-num" id="sTotal">—</div><div class="stat-lbl">Total Applications</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico yellow">⏳</div>
+          <div><div class="stat-num" id="sPending">—</div><div class="stat-lbl">Pending Review</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico green">✅</div>
+          <div><div class="stat-num" id="sApproved">—</div><div class="stat-lbl">Approved</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-ico red">❌</div>
+          <div><div class="stat-num" id="sRejected">—</div><div class="stat-lbl">Rejected</div></div>
+        </div>
+      </div>
+
+      <!-- TABLE CONTROLS -->
+      <div class="tbl-controls">
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="setFilter('all',this)">All</button>
+          <button class="ftab" onclick="setFilter('pending',this)">Pending</button>
+          <button class="ftab" onclick="setFilter('approved',this)">Approved</button>
+          <button class="ftab" onclick="setFilter('rejected',this)">Rejected</button>
+        </div>
+        <div class="tbl-right">
+          <button class="btn-sm btn-export" onclick="exportCSV()">📥 Export CSV</button>
+          <button class="btn-sm btn-refresh" onclick="loadApps()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-wrap" id="tableWrap">
+        <div class="empty-state">
+          <div class="ei">🔌</div>
+          <h3>Not Connected</h3>
+          <p>Click <strong>API Config</strong> in the sidebar and enter your backend URL.</p>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /dashScreen -->
+
+<!-- ══════════════════════ DETAIL MODAL ══════════════════════ -->
+<div class="modal-bg" id="modalBg" onclick="closeBg(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <div>
+        <h2 id="mName">Applicant</h2>
+        <div class="mref" id="mRef"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-footer">
+      <span id="mDate" style="font-size:12px;color:var(--gray-400);"></span>
+      <div class="modal-status">
+        <button class="btn-maction approve" onclick="setStatus(activeId,'approved')">✅ Approve</button>
+        <button class="btn-maction reject"  onclick="setStatus(activeId,'rejected')">❌ Reject</button>
+        <button class="btn-maction delete"  onclick="delApp(activeId)">🗑️ Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var ADMIN_API = "https://dj-admin-dashboard.onrender.com";
+  
+/* ─── AUTH ─── */
+const PASS = 'skyrun2026';
+function doLogin() {
+  const v = document.getElementById('pwInput').value;
+  if (v === PASS) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashScreen').classList.add('show');
+    const saved = localStorage.getItem('sk_api');
+    if (saved) { document.getElementById('apiInput').value = saved; API = saved; loadApps(); loadStats(); }
+  } else {
+    document.getElementById('loginErr').classList.add('show');
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+function logout() {
+  document.getElementById('dashScreen').classList.remove('show');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('pwInput').value = '';
+  document.getElementById('loginErr').classList.remove('show');
+}
+
+/* ─── API CONFIG ─── */
+let API = '';
+let allApps = [];
+let currentFilter = 'all';
+let activeId = null;
+
+function toggleConfig() {
+  document.getElementById('configRow').classList.toggle('show');
+}
+function saveApi() {
+  API = document.getElementById('apiInput').value.trim().replace(/\/$/,'');
+  localStorage.setItem('sk_api', API);
+  document.getElementById('configRow').classList.remove('show');
+  setBadge('loading');
+  loadStats();
+  loadApps();
+}
+function setBadge(state) {
+  const b = document.getElementById('connBadge');
+  if (state === 'ok')      { b.className='conn-badge ok';  b.textContent='✅ Connected'; }
+  else if (state === 'err'){ b.className='conn-badge err'; b.textContent='❌ Error'; }
+  else                     { b.className='conn-badge';     b.textContent='⏳ Connecting…'; }
+}
+
+/* ─── STATS ─── */
+async function loadStats() {
+  if (!API) return;
+  try {
+    const r = await fetch(`${API}/api/stats`);
+    const d = await r.json();
+    document.getElementById('sTotal').textContent    = d.total    ?? 0;
+    document.getElementById('sPending').textContent  = d.pending  ?? 0;
+    document.getElementById('sApproved').textContent = d.approved ?? 0;
+    document.getElementById('sRejected').textContent = d.rejected ?? 0;
+    setBadge('ok');
+  } catch { setBadge('err'); }
+}
+
+/* ─── LOAD APPS ─── */
+async function loadApps() {
+  if (!API) return;
+  document.getElementById('tableWrap').innerHTML = '<div class="empty-state"><div class="ei">⏳</div><h3>Loading…</h3></div>';
+  try {
+    const r = await fetch(`${API}/api/applications`);
+    allApps  = await r.json();
+    renderTable();
+    setBadge('ok');
+  } catch {
+    document.getElementById('tableWrap').innerHTML = '<div class="empty-state"><div class="ei">❌</div><h3>Connection Failed</h3><p>Check your backend URL in API Config.</p></div>';
+    setBadge('err');
+  }
+}
+
+/* ─── FILTER ─── */
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+/* ─── RENDER TABLE ─── */
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let apps = allApps;
+  if (currentFilter !== 'all') apps = apps.filter(a => (a.status||'pending') === currentFilter);
+  if (q) apps = apps.filter(a =>
+    `${a.fullName||''} ${a.email||''} ${a.phone||''} ${a.occupation||''}`.toLowerCase().includes(q)
+  );
+  if (!apps.length) {
+    document.getElementById('tableWrap').innerHTML = `
+      <div class="empty-state"><div class="ei">📭</div><h3>No Applications Found</h3><p>Try adjusting your filters or search.</p></div>`;
+    return;
+  }
+  const rows = apps.map(a => `
+    <tr onclick="openModal('${a._id}')">
+      <td>
+        <div class="applicant-cell">
+          <div class="avatar">${initials(a.fullName)}</div>
+          <div><div class="aname">${esc(a.fullName||'—')}</div><div class="aemail">${esc(a.email||'—')}</div></div>
+        </div>
+      </td>
+      <td>${esc(a.phone||'—')}</td>
+      <td>${esc(a.occupation||'—')}</td>
+      <td>${a.income ? '$'+Number(a.income).toLocaleString() : '—'}</td>
+      <td>${esc(a.moveDate||'—')}</td>
+      <td><span class="badge ${a.status||'pending'}">${cap(a.status||'pending')}</span></td>
+      <td>${fmtDate(a.date||a.submittedAt)}</td>
+      <td onclick="event.stopPropagation()">
+        <div class="row-actions">
+          <button class="btn-ra btn-view"    onclick="openModal('${a._id}')">View</button>
+          <button class="btn-ra btn-approve" onclick="setStatus('${a._id}','approved')">✓</button>
+          <button class="btn-ra btn-reject"  onclick="setStatus('${a._id}','rejected')">✗</button>
+          <button class="btn-ra btn-del"     onclick="delApp('${a._id}')">🗑</button>
+        </div>
+      </td>
+    </tr>`).join('');
+  document.getElementById('tableWrap').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Applicant</th><th>Phone</th><th>Occupation</th>
+        <th>Income</th><th>Move-in</th><th>Status</th><th>Submitted</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ─── OPEN MODAL ─── */
+function openModal(id) {
+  activeId = id;
+  const a = allApps.find(x => x._id === id);
+  if (!a) return;
+  document.getElementById('mName').textContent = a.fullName || 'Applicant';
+  document.getElementById('mRef').textContent  = a.refId ? 'Ref: '+a.refId : '';
+  document.getElementById('mDate').textContent = 'Submitted: ' + fmtDate(a.date||a.submittedAt);
+
+  const yn = v => v==='Yes'
+    ? `<span class="pill-yes">Yes</span>`
+    : `<span class="pill-no">No</span>`;
+
+  document.getElementById('mBody').innerHTML = `
+
+    <div class="msec-title">👤 Personal Information</div>
+    <div class="detail-grid">
+      ${di('Full Name', a.fullName)}
+      ${di('Email Address', a.email)}
+      ${di('Phone Number', a.phone)}
+      ${di('Current Address', a.currentAddress, true)}
+      ${di('Occupation', a.occupation)}
+      ${di('Monthly Income', a.income ? '$'+Number(a.income).toLocaleString() : '—')}
+      ${di('Other Income', a.otherIncome)}
+      ${di('Type of Car', a.carType)}
+      ${di('Other Applicant', a.otherApplicant)}
+      ${di('How Many Moving In', a.numMoving)}
+      ${di('Move-in Date', a.moveDate)}
+    </div>
+
+    <div class="msec-title">🏠 Rental History</div>
+    <div class="detail-grid">
+      ${di('Previous Landlord', a.prevLandlord)}
+      ${di('Tenancy Length', a.tenancyLength)}
+      <div class="detail-item"><label>Broken a Lease?</label><p>${yn(a.brokenLease)}</p></div>
+      <div class="detail-item"><label>Locked Out / Evicted?</label><p>${yn(a.lockout)}</p></div>
+    </div>
+
+    <div class="msec-title">📋 Background</div>
+    <div class="detail-grid">
+      <div class="detail-item"><label>Married?</label><p>${yn(a.married)}</p></div>
+      <div class="detail-item"><label>Felony on Record?</label><p>${yn(a.felony)}</p></div>
+      <div class="detail-item"><label>Sued Before?</label><p>${yn(a.suing)}</p></div>
+      <div class="detail-item"><label>Has Pets?</label><p>${yn(a.pets)}</p></div>
+      <div class="detail-item"><label>Smokes?</label><p>${yn(a.smoke)}</p></div>
+      <div class="detail-item"><label>Drinks Alcohol?</label><p>${yn(a.alcohol)}</p></div>
+    </div>
+
+    <div class="msec-title">💳 Application Fee</div>
+    <div class="detail-grid">
+      ${di('Payment Method', a.paymentMethod)}
+    </div>
+
+    <div class="msec-title">🪪 ID Documents</div>
+    <div class="detail-grid">
+      <div class="id-imgs">
+        <div class="id-img-box">
+          <label>ID Card Front / Parte Frontal</label>
+          ${a.idFrontUrl ? `<img src="${a.idFrontUrl}" alt="ID Front"/>` : '<div class="no-img">📄 Not uploaded</div>'}
+        </div>
+        <div class="id-img-box">
+          <label>ID Card Back / Parte Trasera</label>
+          ${a.idBackUrl ? `<img src="${a.idBackUrl}" alt="ID Back"/>` : '<div class="no-img">🔄 Not uploaded</div>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="msec-title">📊 Application Meta</div>
+    <div class="detail-grid">
+      ${di('Reference ID', a.refId||'—')}
+      ${di('Current Status', cap(a.status||'pending'))}
+      ${di('Submitted', fmtDate(a.date||a.submittedAt), false)}
+    </div>
+  `;
+  document.getElementById('modalBg').classList.add('show');
+}
+
+function di(label, val, full=false) {
+  return `<div class="detail-item${full?' full':''}"><label>${label}</label><p>${esc(val||'—')}</p></div>`;
+}
+function closeBg(e) { if(e.target===document.getElementById('modalBg')) closeModal(); }
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+
+/* ─── STATUS ─── */
+async function setStatus(id, status) {
+  if (!API) return alert('Connect your backend first.');
+  try {
+    await fetch(`${API}/api/applications/${id}/status`, {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({status})
+    });
+    const i = allApps.findIndex(a=>a._id===id);
+    if (i>-1) allApps[i].status = status;
+    renderTable(); loadStats(); closeModal();
+  } catch { alert('Failed to update status.'); }
+}
+
+/* ─── DELETE ─── */
+async function delApp(id) {
+  if (!confirm('Permanently delete this application?')) return;
+  if (!API) return alert('Connect your backend first.');
+  try {
+    await fetch(`${API}/api/applications/${id}`, {method:'DELETE'});
+    allApps = allApps.filter(a=>a._id!==id);
+    renderTable(); loadStats(); closeModal();
+  } catch { alert('Delete failed.'); }
+}
+
+/* ─── EXPORT CSV ─── */
+function exportCSV() {
+  if (!allApps.length) return alert('No data to export.');
+  const keys = ['fullName','email','phone','currentAddress','occupation','income','otherIncome',
+    'carType','otherApplicant','numMoving','moveDate','prevLandlord','tenancyLength',
+    'brokenLease','lockout','married','felony','suing','pets','smoke','alcohol',
+    'paymentMethod','status','refId','date'];
+  const header = keys.join(',');
+  const rows = allApps.map(a =>
+    keys.map(k => `"${(a[k]||'').toString().replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+  const blob = new Blob([header+'\n'+rows], {type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download='skyrun-applications.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+/* ─── HELPERS ─── */
+function cap(s)      { return s ? s[0].toUpperCase()+s.slice(1) : ''; }
+function esc(s)      { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function initials(n) { if(!n) return '?'; const p=n.trim().split(' '); return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase(); }
+function fmtDate(d)  { if(!d) return '—'; return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+</script>
+</body>
+</html>
